@@ -19,12 +19,20 @@
         img(
             alt="{{::vm.attachment.getIn(['file', 'name'])}}"
             ng-src="{{::vm.attachment.getIn(['file', 'thumbnail_card_url'])}}"
-            ng-if="vm.attachment.getIn(['file', 'thumbnail_card_url'])"
+            ng-if="!vm.isVideo() && vm.attachment.getIn(['file', 'thumbnail_card_url'])"
         )
         img(
             alt="{{::vm.attachment.getIn(['file', 'name'])}}"
             src="#{v}/images/attachment-gallery.png"
-            ng-if="!vm.attachment.getIn(['file', 'thumbnail_card_url'])"
+            ng-if="!vm.isVideo() && !vm.attachment.getIn(['file', 'thumbnail_card_url'])"
+        )
+        video.attachment-video-cover(
+            ng-if="vm.isVideo()"
+            ng-src="{{vm.videoCoverUrl()}}"
+            preload="metadata"
+            muted
+            playsinline
+            aria-label="{{::vm.attachment.getIn(['file', 'name'])}}"
         )
     .attachment-data
         a.attachment-name(

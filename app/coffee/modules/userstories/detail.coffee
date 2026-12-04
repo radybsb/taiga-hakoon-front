@@ -612,3 +612,108 @@ UsClientRequirementButtonDirective = ($rootscope, $tgrepo, $confirm, $loading, $
 
 module.directive("tgUsClientRequirementButton", ["$rootScope", "$tgRepo", "$tgConfirm", "$tgLoading", "$tgQueueModelTransformation", "$tgTemplate", "$compile",
                                                  UsClientRequirementButtonDirective])
+
+
+StoryDuplicateDirective = ($rs, $rootScope, $confirm, lightboxService, $q) ->
+    link = (scope, el) ->
+        generation = 0
+        permitted = ->
+            scope.story && scope.project && !scope.project.archived_code &&
+                (scope.project.my_permissions.indexOf('add_us') != -1 || scope.project.my_permissions.indexOf('add_us_to_project') != -1)
+        scope.fields = ['status', 'tags', 'epics', 'assignees', 'watchers', 'description', 'comments', 'attachments', 'tasks']
+        open = (story) ->
+            return unless story == scope.story && permitted() && !scope.saving
+            scope.batchMode = !!scope.storyIds?.length
+            scope.multiple = scope.storyIds?.length > 1
+            scope.progress = null
+            scope.options = {subject: story.subject}
+            scope.options['maintain_' + field] = field not in ['status', 'comments', 'attachments'] for field in scope.fields
+            scope.selectedLocation = story.milestone || 0
+            scope.search = ''
+            scope.locations = []
+            scope.loadingLocations = true
+            scope.locationLoadFailed = false
+            request = ++generation
+            lightboxService.open(el)
+            $rs.sprints.list(scope.project.id).then (result) ->
+                return if scope.$$destroyed || request != generation
+                scope.locations = [{id: 0, name: scope.backlogLabel}].concat(result.milestones)
+            .catch ->
+                return if scope.$$destroyed || request != generation
+                scope.locationLoadFailed = true
+                $confirm.notify('error')
+            .finally -> scope.loadingLocations = false unless scope.$$destroyed || request != generation
+        scope.$on 'story-duplicate:open', (event, story) -> open(story)
+        scope.$evalAsync(-> open(scope.story)) if scope.openOnLoad == 'true'
+        scope.matchesLocation = (location) ->
+            return true if location.id == 0
+            query = (scope.search || '').trim().toLowerCase()
+            return !query || location.name.toLowerCase().indexOf(query) != -1
+        publish = (stories) ->
+            $rootScope.$broadcast('usform:bulk:success', stories) if stories.length
+            $rootScope.$broadcast('object:updated')
+        runBatch = (ids, retry = false) ->
+            return if scope.saving
+            scope.saving = true
+            el.data('lightbox-busy', true)
+            successes = if retry then scope.progress.succeeded else []
+            scope.progress = {total: successes.length + ids.length, done: successes.length, succeeded: successes, failed: [], active: '', finished: false}
+            created = []
+            promise = $q.when()
+            ids.forEach (id) ->
+                promise = promise.then ->
+                    $rs.userstories.get(scope.project.id, id).then (source) ->
+                        scope.progress.active = '#' + source.ref + ' ' + source.subject
+                        data = angular.copy(scope.options)
+                        data.subject = if scope.multiple then source.subject else data.subject.trim()
+                        data.milestone_id = scope.selectedLocation
+                        return $rs.userstories.duplicate(id, data)
+                    .then (story) ->
+                        scope.progress.succeeded.push(story)
+                        created.push(story)
+                    .catch -> scope.progress.failed.push(id)
+                    .finally -> scope.progress.done++
+            return promise.then ->
+                publish(created)
+                return scope.onComplete?({result: scope.progress})
+            .catch -> $confirm.notify('error')
+            .finally ->
+                el.data('lightbox-busy', false)
+                scope.saving = false
+                scope.progress.finished = true
+                scope.progress.active = ''
+        scope.close = -> lightboxService.close(el) unless scope.saving
+        scope.retryFailed = ->
+            return if scope.saving || !scope.progress?.failed.length
+            runBatch(scope.progress.failed.slice(), true)
+        scope.duplicate = ->
+            return unless permitted() && !scope.saving && (scope.multiple || scope.options?.subject?.trim())
+            return if scope.loadingLocations || scope.locationLoadFailed
+            return unless scope.locations.some((location) -> location.id == scope.selectedLocation)
+            return runBatch(Array.from(new Set(scope.storyIds))) if scope.batchMode
+            data = angular.copy(scope.options)
+            data.subject = data.subject.trim()
+            data.milestone_id = scope.selectedLocation
+            scope.saving = true
+            return $rs.userstories.duplicate(scope.story.id, data).then (story) ->
+                $rootScope.$broadcast('usform:new:success', story)
+                $rootScope.$broadcast('object:updated')
+                unless scope.$$destroyed
+                    lightboxService.close(el)
+                    $confirm.notify('success')
+            .catch ->
+                $confirm.notify('error') unless scope.$$destroyed
+            .finally -> scope.saving = false unless scope.$$destroyed
+        el.on 'click.story-duplicate', '.close', (event) ->
+            event.preventDefault()
+            scope.$applyAsync -> lightboxService.close(el) unless scope.saving
+        scope.$on '$destroy', ->
+            generation++
+            lightboxService.close(el) if el.hasClass('open') && !el.hasClass('close-started') && !scope.saving
+            el.off('.story-duplicate')
+    return {
+        scope: {story: '=ngModel', project: '=', storyIds: '<?', openOnLoad: '@?', onComplete: '&?', backlogLabel: '@'}
+        templateUrl: 'us/story-duplicate.html'
+        link: link
+    }
+module.directive('tgStoryDuplicate', ['$tgResources', '$rootScope', '$tgConfirm', 'lightboxService', '$q', StoryDuplicateDirective])

@@ -1734,3 +1734,44 @@ tg-attachments-preview.lightbox.lightbox-dialog {
         }
     }
 }
+
+.lightbox-task-duplicate {
+    --lightbox-width: 34rem;
+
+    .task-duplicate-wrapper {
+        width: 100%;
+    }
+    textarea {
+        margin-top: .5rem;
+        resize: vertical;
+    }
+    .task-duplicate-options {
+        display: flex;
+        flex-direction: column;
+        gap: .75rem;
+        margin: 1rem 0;
+        label {
+            align-items: center;
+            cursor: pointer;
+            display: flex;
+            gap: .625rem;
+        }
+        input {
+            flex: 0 0 auto;
+            margin: 0;
+            width: 1rem;
+        }
+    }
+    .task-duplicate-destination {
+        display: flex;
+        flex-direction: column;
+        gap: .5rem;
+        margin-bottom: 1rem;
+        overflow-wrap: anywhere;
+    }
+}
+
+.lightbox-task-duplicate .story-duplicate-progress progress {
+    height: 1rem;
+    width: 100%;
+}

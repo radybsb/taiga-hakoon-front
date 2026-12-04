@@ -250,7 +250,7 @@ DeleteButtonDirective = ($log, $repo, $confirm, $location, $template) ->
     template = $template.get("common/components/delete-button.html")
 
     link = ($scope, $el, $attrs, $model) ->
-        if not $attrs.onDeleteGoToUrl
+        if not $attrs.onDeleteGoToUrl && not $attrs.onDelete
             return $log.error "DeleteButtonDirective requires on-delete-go-to-url set in scope."
         if not $attrs.onDeleteTitle
             return $log.error "DeleteButtonDirective requires on-delete-title set in scope."
@@ -263,6 +263,7 @@ DeleteButtonDirective = ($log, $repo, $confirm, $location, $template) ->
                 promise = $repo.remove($model.$modelValue)
                 promise.then =>
                     askResponse.finish()
+                    return if $attrs.onDelete && $scope.$eval($attrs.onDelete)
                     url = $scope.$eval($attrs.onDeleteGoToUrl)
                     $location.path(url)
                 promise.then null, =>

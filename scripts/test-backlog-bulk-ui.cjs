@@ -22,7 +22,7 @@ app.value('$translate',{instant:(key, params)=>key + (params ? JSON.stringify(pa
 app.filter('translate',()=>value=>value);
 app.factory('$tgConfirm', ['$q', q=>({notify:()=>{},askOnDelete:()=>{const deferred=q.defer();confirmations.push(deferred);return deferred.promise;}})]);
 app.value('tgLightboxFactory',{create:(...args)=>events.push(['assigned',...args])});
-app.factory('$tgResources', ['$q', q=>({sprints:{list:(project,filters)=>{events.push(['sprints',project,filters]);return q.when({milestones:[{id:1,name:'old',estimated_start:'2024-01-01',closed:true},{id:2,name:'new',estimated_start:'2026-01-01',closed:false}]});}}})]);
+app.factory('$tgResources', ['$q', q=>({userstories:{get:(project,id)=>q.when({id,subject:'Source '+id})},sprints:{list:(project,filters)=>{events.push(['sprints',project,filters]);return q.when({milestones:[{id:1,name:'old',estimated_start:'2024-01-01',closed:true},{id:2,name:'new',estimated_start:'2026-01-01',closed:false}]});}}})]);
 app.factory('tgBacklogBulkActions', ['$q',q=>({run:(project,ids,action,value)=>{calls.push({project,ids:Array.from(ids),action,value});return q.when({succeeded:ids.filter(id=>!failed.includes(id)),failed:ids.filter(id=>failed.includes(id))});}})]);
 app.value('$tgTemplate',{get:()=>w._.template(jade.renderFile('app/partials/common/components/status-button.jade'))});
 app.controller('TestController',['$scope','$q',function(scope,q){
@@ -66,6 +66,7 @@ const open=()=>{element.find('input').prop('checked',true);el.find('.e2e-bulk-op
  click(`[ng-click="bulk.start('epic')"]`);assert.equal(typeof epic.onLink,'function');epic.onLink('9');tick();assert.equal(calls.at(-1).action,'epic');assert.equal(calls.at(-1).value,9);
  bulk.open=false;open();const beforeDelete=calls.length;bulk.remove();bulk.remove();assert.equal(confirmations.length,1);assert.equal(calls.length,beforeDelete);confirmations[0].resolve({finish:()=>{}});tick();assert.equal(calls.at(-1).action,'delete');
  bulk.open=false;open();el.find('.backlog-bulk-popup').trigger(w.$.Event('keydown',{key:'Escape'}));tick();assert.equal(bulk.open,false);
+ el.scope().project.my_permissions.push('add_us');open();tick();assert.equal(el.find('.bulk-toolbar-button').first().find('[svg-icon="icon-duplicate"]').length,1);click('.e2e-bulk-duplicate');tick();const duplication=events.find(event=>event[1]==='tg-story-duplicate');assert(duplication);assert.deepEqual(Array.from(duplication[3].storyIds),[1,2]);assert.equal(duplication[2]['open-on-load'],'true');assert.equal(typeof duplication[3].onDuplicateComplete,'function');
  open();element.find('input').first().prop('checked',false).trigger('change');tick();assert.equal(bulk.open,false);
  open();el.scope().project.my_permissions=[];tick();assert.equal(el.find('.bulk-actions li').length,0);
  const before=calls.length;bulk.execute('status',5);tick();assert.equal(calls.length,before);

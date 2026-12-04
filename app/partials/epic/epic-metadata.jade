@@ -22,7 +22,7 @@ mixin epicSettings()
             ng-model="epic"
         )
         tg-delete-button(
-            ng-if="!detailPopup"
+            on-delete="detailPopup && onDetailDeleted()"
             tg-check-permission="delete_epic",
             on-delete-title="{{'EPIC.ACTION_DELETE' | translate}}",
             on-delete-go-to-url="onDeleteGoToUrl",

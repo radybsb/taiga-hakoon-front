@@ -22,6 +22,14 @@ class AttachmentController
             date: moment(@.attachment.get('created_date')).format(@translate.instant("ATTACHMENT.DATE"))
         })
 
+    isVideo: () ->
+        return taiga.isVideo(@attachment.getIn(['file', 'name']))
+
+    videoCoverUrl: () ->
+        url = @attachment.getIn(['file', 'video_card_url']) || @attachment.getIn(['file', 'url'])
+        return if !url
+        return url.split('#')[0] + '#t=0.1'
+
     editMode: (mode) ->
         attachment = @.attachment.set('editable', mode)
         @.onUpdate({attachment: attachment})

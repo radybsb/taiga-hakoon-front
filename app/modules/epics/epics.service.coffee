@@ -22,7 +22,10 @@ class EpicsService
 
         taiga.defineImmutableProperty @, 'epics', () => return @._epics
 
-    updateDetail: (epic) ->
+    updateDetail: (epic, deleted = false) ->
+        if deleted
+            @._epics = @._epics.filter((item) -> item.get('id') != epic.id)
+            return
         @._epics = @._epics.map((item) -> if item.get('id') == epic.id then item.merge(Immutable.fromJS(epic._attrs)) else item)
 
     clear: () ->

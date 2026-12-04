@@ -595,7 +595,11 @@ $iocaine: #b400d1;
     .slideshow-right {
         right: 0;
     }
-    img:not(.loading-spinner) {
+    .card-video-cover {
+        pointer-events: none;
+    }
+    img:not(.loading-spinner),
+    .card-video-cover {
         height: 150px;
         object-fit: contain;
         width: 100%;

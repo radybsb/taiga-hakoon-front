@@ -9,19 +9,20 @@ const source=fs.readFileSync('app/coffee/modules/common/lightboxes.coffee','utf8
 const start=source.indexOf('RelateToEpicLightboxDirective =');
 const end=source.indexOf('RelateToEpicLightboxDirective])',start)+'RelateToEpicLightboxDirective])'.length;
 w.eval(coffee.compile('module = angular.module("taigaCommon")\ndebounceLeading = (ms, fn) -> fn\n'+source.slice(start,end)));
-let closed=0,fail=true,notified=0,changed=0,calls=[];
+let closed=0,fail=true,notified=0,changed=0,calls=[],queries=[],creations=[],createFailure=false,linkFailure=false;
 w.$.fn.checksley=()=>({validate:()=>true,setErrors:()=>{}});
 const mutableCache=new WeakMap();
 mod.filter('translate',()=>key=>key).filter('toMutable',()=>value=>{if(!value)return null;if(!mutableCache.has(value))mutableCache.set(value,value.toJS());return mutableCache.get(value);});
 mod.value('lightboxService',{open:()=>Promise.resolve(),close:()=>{closed++;}});
 mod.value('$tgConfirm',{notify:()=>notified++});
 mod.value('tgCurrentUserService',{projects:Immutable.fromJS({unblocked:[{id:1,name:'Project'}]})});
-mod.value('$tgResources',{}).value('tgEpicsService',{}).value('$tgAnalytics',{trackEvent:()=>{}});
-mod.factory('tgResources',['$q',q=>({epics:{listInAllProjects:()=>q.when(Immutable.fromJS([{id:1,ref:10,subject:'One'},{id:2,ref:11,subject:'Two'},{id:3,ref:12,subject:'Three'}])),addRelatedUserstory:(id,us)=>{calls.push(id);assert.equal(us,9);return fail&&id===2?q.reject({status:500}):q.when({});}}})]);
-const injector=w.angular.injector(['ng','taigaCommon']),root=injector.get('$rootScope'),scope=root.$new();
+mod.value('$tgResources',{}).value('$tgAnalytics',{trackEvent:()=>{}});
+mod.factory('tgEpicsService',['$q',q=>({createEpic:(data,attachments,project)=>{creations.push({data,project});return createFailure?q.reject({status:500}):q.when(Immutable.fromJS({id:4,subject:data.subject}));}})]);
+mod.factory('tgResources',['$q',q=>({epics:{listInAllProjects:params=>{queries.push(params);return q.when(Immutable.fromJS([{id:1,ref:10,subject:'One'},{id:2,ref:11,subject:'Two'},{id:3,ref:12,subject:'Three'}]));},addRelatedUserstory:(id,us)=>{calls.push(id);assert.equal(us,9);return (fail&&id===2 || linkFailure&&id===4)?q.reject({status:500}):q.when({});}}})]);
+const injector=w.angular.injector(['ng','taigaCommon']),root=injector.get('$rootScope'),parent=root.$new();let scope=parent;
 scope.project={id:1};
 injector.get('$templateCache').put('common/lightbox/lightbox-relate-to-epic.html',jade.renderFile('app/partials/common/lightbox/lightbox-relate-to-epic.jade'));
-const el=injector.get('$compile')('<div tg-lb-relatetoepic></div>')(scope);w.$('body').append(el);root.$digest();
+const el=injector.get('$compile')('<div tg-lb-relatetoepic></div>')(scope);w.$('body').append(el);root.$digest();scope=el.scope();
 root.$on('related-epics:changed',()=>changed++);
 scope.$broadcast('relate-to-epic:add',{id:9,epics:[]});root.$digest();
 assert.equal(el.find('input[type=checkbox]').length,3);
@@ -32,8 +33,19 @@ assert(!scope.selectedEpicIds[1]);assert(scope.selectedEpicIds[2]&&scope.selecte
 assert.equal(scope.projectEpics.size,2);assert.equal(closed,0);assert.equal(changed,1);assert.equal(notified,1);assert.equal(scope.loading,false);
 fail=false;scope.saveRelatedEpic();root.$digest();
 assert.deepEqual(calls,[1,2,2,3],'Retry does not duplicate successful links');assert.equal(closed,1);assert.equal(changed,2);
-// Search preserves a multi-selection; changing project clears it.
+// Search preserves selection and stays in the current project.
 scope.selectedEpicIds={3:true};scope.onUpdateSearchEpic();root.$digest();assert(scope.selectedEpicIds[3]);
-scope.selectProject(1);root.$digest();assert.equal(scope.hasSelectedEpics(),false);
-scope.$destroy();w.close();
-console.log('PASS: multiple epic selection, serial saves, duplicate-submit guard, partial failure/retry and search/project selection state');
+assert(queries.every(params=>params.project===1));assert.equal(el.find('.project-selector').length,0);
+// Render a second dialog: radio labels must target the owning dialog.
+const second=injector.get('$compile')('<div tg-lb-relatetoepic></div>')(parent);w.$('body').append(second);root.$digest();
+const secondScope=second.scope();assert.notEqual(scope.$id,secondScope.$id);
+const newLabel=el[0].querySelector('.e2e-new-epic-label');newLabel.click();root.$digest();assert.equal(scope.relatedWithSelector,'new-epic');assert.equal(secondScope.relatedWithSelector,'existing-epic');
+assert.notEqual(newLabel.htmlFor,second[0].querySelector('.e2e-new-epic-label').htmlFor);
+scope.createEpic('   ');root.$digest();assert.equal(creations.length,0,'empty subject does not create');
+// Creation failures leave the picker usable.
+createFailure=true;scope.createEpic('New epic');root.$digest();assert.equal(scope.loading,false);assert.equal(closed,1);
+// A successful create followed by a failed link is retried without duplicates.
+createFailure=false;linkFailure=true;scope.createEpic(' New epic ');scope.createEpic('New epic');root.$digest();assert.equal(creations.length,2);assert.equal(creations[1].project,1);assert.equal(creations[1].data.subject,'New epic');assert.equal(scope.loading,false);assert.equal(closed,1);
+linkFailure=false;scope.createEpic('New epic');root.$digest();assert.equal(creations.length,2);assert.equal(closed,2);assert.equal(calls.at(-1),4);assert.equal(changed,3);
+parent.$destroy();w.close();
+console.log('PASS: multi-epic selection/retries, current-project-only picker, independent New epic tabs, creation/link failure handling and retry without duplicate creation');

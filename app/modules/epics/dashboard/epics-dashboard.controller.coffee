@@ -27,7 +27,7 @@ class EpicsDashboardController
                   @confirm, @projectService, @epicsService, @appMetaService, @translate, @scope) ->
 
         @scope.$on 'detail-popup:updated', (event, detail) =>
-            @epicsService.updateDetail(detail.item) if detail.type == 'epic'
+            @epicsService.updateDetail(detail.item, detail.deleted) if detail.type == 'epic'
         @.sectionName = "EPICS.SECTION_NAME"
 
         taiga.defineImmutableProperty @, 'project', () => return @projectService.project

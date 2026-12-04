@@ -1,0 +1,31 @@
+tg-lightbox-close
+.lightbox-create-related-epic-wrapper
+    h2.title(translate="TASK.MOVE_TO_STORY")
+    fieldset.existing-epic
+        label(translate="TASK.CHOOSE_STORY")
+        input.epic-filter.e2e-task-story-search(
+            type="search"
+            ng-model="search"
+            placeholder="{{'TASK.SEARCH_STORIES' | translate}}"
+            aria-label="{{'TASK.SEARCH_STORIES' | translate}}"
+            ng-disabled="loading || saving"
+        )
+        p(ng-if="loading" translate="COMMON.LOADING" role="status")
+        form.existing-epic-form(ng-submit="saveStory()")
+            .epic-selection-list
+                label.epic-selection-row(ng-repeat="story in filteredStories = (stories | filter:matchesStory) track by story.id")
+                    input(
+                        type="radio"
+                        name="destination-story"
+                        ng-model="$parent.selectedStory"
+                        ng-value="story.id"
+                        ng-disabled="saving"
+                    )
+                    span.epic-selection-name {{'#' + story.ref}} {{story.subject}}
+            p.no-stories-found(ng-if="!loading && !filteredStories.length" translate="TASK.NO_STORIES" role="status")
+            button.btn-big.e2e-task-story-save(
+                type="submit"
+                ng-disabled="loading || saving || !selectedStory"
+                tg-loading="saving"
+                translate="COMMON.SAVE"
+            )

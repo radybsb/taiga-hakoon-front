@@ -120,3 +120,7 @@ aside.story-discussion(ng-if="(detailPopup || detailPage)")
     )
 
 div.lightbox.lightbox-block(tg-lb-block, ng-model="task", title="TASK.LIGHTBOX_TITLE_BLOKING_TASK")
+
+div.lightbox.lightbox-relate-to-epic.lightbox-task-story(tg-task-story-picker ng-model="task" project="project")
+
+div.lightbox.lightbox-task-duplicate.lightbox-relate-to-epic(tg-task-duplicate ng-model="task" project="project")

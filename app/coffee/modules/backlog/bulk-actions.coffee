@@ -55,6 +55,8 @@ BulkOptions = (bulk, $rs, $rootScope, $confirm, $translate, $lightboxFactory, $d
                 $(item).closest('.tg-scope').scope().us.id
             ).get()
         permitted = (action) ->
+            if action == 'duplicate'
+                return !scope.project.archived_code && (_.includes(scope.project.my_permissions, 'add_us') || _.includes(scope.project.my_permissions, 'add_us_to_project'))
             permission = if action == 'delete' then 'delete_us' else if action == 'epic' then 'modify_epic' else 'modify_us'
             return !scope.project.archived_code && _.includes(scope.project.my_permissions, permission)
         vm.permitted = permitted
@@ -78,6 +80,7 @@ BulkOptions = (bulk, $rs, $rootScope, $confirm, $translate, $lightboxFactory, $d
                 when 'tag' then vm.show('tag')
                 when 'assigned' then vm.assign()
                 when 'epic' then vm.linkEpic()
+                when 'duplicate' then vm.duplicate()
         refresh = ->
             return controller.q.all([
                 controller.loadUserstories(true, scope.userstories.length), controller.loadSprints(),
@@ -130,6 +133,20 @@ BulkOptions = (bulk, $rs, $rootScope, $confirm, $translate, $lightboxFactory, $d
                 lbTitle: $translate.instant('COMMON.ASSIGNED_USERS.ADD'),
                 onClose: (users) -> vm.execute('assigned', users, ids) if users.length
             })
+        vm.duplicate = ->
+            return unless permitted('duplicate') && !vm.busy && vm.ids?.length
+            ids = vm.ids.slice()
+            vm.busy = true
+            return $rs.userstories.get(scope.project.id, ids[0]).then (story) ->
+                return if scope.$$destroyed
+                $lightboxFactory.create('tg-story-duplicate', {
+                    'class': 'lightbox lightbox-task-duplicate lightbox-relate-to-epic',
+                    'ng-model': 'story', project: 'project', 'story-ids': 'storyIds',
+                    'open-on-load': 'true', 'on-complete': 'onDuplicateComplete(result)',
+                    'backlog-label': "{{'US.DUPLICATE.BACKLOG' | translate}}"
+                }, {story: story, project: scope.project, storyIds: ids, onDuplicateComplete: -> refresh()})
+            .catch -> $confirm.notify('error') unless scope.$$destroyed
+            .finally -> vm.busy = false
         vm.linkEpic = ->
             return unless permitted('epic') && !vm.busy
             ids = vm.ids.slice()

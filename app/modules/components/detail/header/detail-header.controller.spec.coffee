@@ -75,12 +75,12 @@ describe "DetailHeaderComponent", ->
         DetailHeaderCtrl._checkPermissions()
         expect(DetailHeaderCtrl.permissions).to.be.eql({canEdit: true})
 
-    it "edit subject without selection", () ->
+    it "edit subject even when title text is selected", () ->
         mocks.window.getSelection.returns({
             type: 'Range'
         })
         DetailHeaderCtrl.editSubject(true)
-        expect(DetailHeaderCtrl.editMode).to.be.false
+        expect(DetailHeaderCtrl.editMode).to.be.true
 
     it "edit subject on click", () ->
         mocks.window.getSelection.returns({
@@ -99,9 +99,11 @@ describe "DetailHeaderComponent", ->
     it "save on keydown Enter", () ->
         event = {}
         event.which = 13
+        event.preventDefault = sinon.stub()
         DetailHeaderCtrl.saveSubject = sinon.stub()
         DetailHeaderCtrl.onKeyDown(event)
         expect(DetailHeaderCtrl.saveSubject).have.been.called
+        expect(event.preventDefault).have.been.called
 
     it "don't save on keydown ESC", () ->
         event = {}

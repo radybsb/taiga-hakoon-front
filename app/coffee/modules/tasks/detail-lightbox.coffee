@@ -12,6 +12,9 @@ TaskDetailLightbox = (lightboxService, attachments, modelTransform, $rs, $rootSc
             previousAttachments[key] = attachments[key]
         scope.taskPopup = true
         scope.detailPopup = true
+        scope.onDetailDeleted = ->
+            lightboxService.close(el)
+            return true
         scope.task = scope.popupTask
         scope.project = scope.popupProject
         scope.projectId = scope.project.id

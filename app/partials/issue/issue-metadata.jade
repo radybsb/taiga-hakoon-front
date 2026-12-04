@@ -37,7 +37,7 @@ mixin issueSettings()
             ng-model="issue"
         )
         tg-delete-button(
-            ng-if="!detailPopup"
+            on-delete="detailPopup && onDetailDeleted()"
             tg-check-permission="delete_issue",
             on-delete-title="{{'ISSUES.ACTION_DELETE' | translate}}",
             on-delete-go-to-url="onDeleteGoToUrl",

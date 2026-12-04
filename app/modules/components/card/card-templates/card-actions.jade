@@ -1,4 +1,4 @@
-<% if(vm.zoomLevel > 0 && (checkPermission(vm.getModifyPermisionKey()) || checkPermission(vm.getDeletePermisionKey()))) { %>
+<% if(vm.zoomLevel > 0 && (checkPermission(vm.getModifyPermisionKey()) || checkPermission(vm.getDeletePermisionKey()) || (vm.taskboardTask && vm.type === "task" && checkPermission("add_task")) || (vm.kanbanStory && vm.type === "us" && (checkPermission("add_us") || checkPermission("add_us_to_project"))))) { %>
 .card-actions
     button.js-popup-button
         <%= svg({svgIcon: "icon-more-vertical" }) %>

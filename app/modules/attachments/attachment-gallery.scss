@@ -22,7 +22,8 @@
     .attachment-image {
         display: inline-block;
     }
-    img {
+    img,
+    .attachment-video-cover {
         height: 150px;
         margin-bottom: .2rem;
         width: 200px;
@@ -32,12 +33,19 @@
         }
     }
     &.deprecated {
-        img {
+        img,
+        .attachment-video-cover {
             opacity: .5;
         }
         .attachment-name {
             color: $gray-light;
         }
+    }
+    .attachment-video-cover {
+        border-radius: 6px;
+        object-fit: contain;
+        pointer-events: none;
+        width: 100%;
     }
     .attachment-data {
         align-content: center;

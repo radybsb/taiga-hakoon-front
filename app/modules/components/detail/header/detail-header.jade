@@ -12,12 +12,6 @@
     )
         .detail-ref {{'#' + vm.item.ref}}
         span.detail-subject.e2e-title-subject(
-            ng-click="vm.editSubject(true)"
-            ng-if="vm.permissions.canEdit"
-            ng-bind-html="vm.item.subject | emojify"
-        )
-        span.detail-subject.e2e-title-subject(
-            ng-if="!vm.permissions.canEdit"
             ng-bind-html="vm.item.subject | emojify"
         )
         tg-due-date(
@@ -33,8 +27,8 @@
         )
             tg-svg.e2e-detail-edit(svg-icon="icon-edit")
     .edit-title-wrapper(ng-if="vm.editMode")
-        input.edit-title-input.e2e-title-input(
-            type="text"
+        textarea.edit-title-input.e2e-title-input(
+            rows="1"
             ng-model="vm.item.subject"
             maxlength="500"
             autofocus

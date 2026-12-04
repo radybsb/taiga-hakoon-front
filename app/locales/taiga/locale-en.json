@@ -1346,6 +1346,30 @@
         "ACTION_DELETE": "Delete epic"
     },
     "US": {
+        "DUPLICATE": {
+            "TITLE": "Duplicate user story",
+            "KANBAN_TITLE": "Duplicate Story",
+            "NAME": "User Story Name",
+            "KEEP": "Keep",
+            "STATUS": "Status",
+            "TAGS": "Tags",
+            "EPICS": "Epics",
+            "ASSIGNEES": "Assignee",
+            "WATCHERS": "Watchers",
+            "DESCRIPTION": "Description",
+            "COMMENTS": "Comments",
+            "ATTACHMENTS": "Attachments",
+            "TASKS": "Tasks",
+            "CREATE": "Create User Story",
+            "LOCATION": "Choose the user story location",
+            "SEARCH_LOCATIONS": "Search backlog or sprint",
+            "BACKLOG": "Backlog",
+            "PROGRESS_TITLE": "Duplicating user stories",
+            "PROGRESS": "{{done}} of {{total}} completed",
+            "RESULT": "{{success}} created; {{failed}} failed.",
+            "RETRY": "Retry failed stories",
+            "BULK_NAMES": "Each copy keeps its source story's name."
+        },
         "PAGE_TITLE": "{{userStorySubject}} - User Story {{userStoryRef}} - {{projectName}}",
         "PAGE_DESCRIPTION": "Status: {{userStoryStatus }}. Completed {{userStoryProgressPercentage}}% ({{userStoryClosedTasks}} of {{userStoryTotalTasks}} tasks closed). Points: {{userStoryPoints}}. Description: {{userStoryDescription}}",
         "SECTION_NAME": "User story",
@@ -1594,6 +1618,24 @@
         }
     },
     "TASK": {
+        "DUPLICATE": {
+            "TITLE": "Duplicate task",
+            "NAME": "Task name",
+            "KEEP": "Keep",
+            "STATUS": "Status",
+            "TAGS": "Tags",
+            "ASSIGNEES": "Assignee",
+            "WATCHERS": "Watchers",
+            "DESCRIPTION": "Description",
+            "COMMENTS": "Comments",
+            "ATTACHMENTS": "Attachments",
+            "PARENT_STORY": "Choose the parent story",
+            "CREATE": "Create Task"
+        },
+        "MOVE_TO_STORY": "Move to user story",
+        "CHOOSE_STORY": "Choose a user story",
+        "SEARCH_STORIES": "Search by reference or title",
+        "NO_STORIES": "No user stories found.",
         "BULK": {
             "SELECT_ALL": "Select all tasks",
             "SELECT_TASK": "Select task #{{ref}}",

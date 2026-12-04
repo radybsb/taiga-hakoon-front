@@ -21,5 +21,13 @@
         ng-if="$index == vm.index"
         tg-repeat="image in vm.images track by image.get('id')"
     )
-        tg-preload-image(preload-src="{{image.get('thumbnail_card_url')}}")
+        tg-preload-image(ng-if="!image.get('video_card_url')", preload-src="{{image.get('thumbnail_card_url')}}")
             img(ng-src="{{image.get('thumbnail_card_url')}}")
+        video.card-video-cover(
+            ng-if="image.get('video_card_url')"
+            ng-src="{{image.get('video_card_url').split('#')[0] + '#t=0.1'}}"
+            preload="metadata"
+            muted
+            playsinline
+            aria-hidden="true"
+        )

@@ -1,4 +1,14 @@
 .backlog-bulk-options.move-to-sprint
+    button.btn-icon.bulk-toolbar-button.e2e-bulk-duplicate(
+        type="button"
+        variant="secondary"
+        ng-if="bulk.permitted('duplicate')"
+        ng-disabled="bulk.busy"
+        ng-click="bulk.start('duplicate')"
+        title="{{'US.DUPLICATE.TITLE' | translate}}"
+        aria-label="{{'US.DUPLICATE.TITLE' | translate}}"
+    )
+        tg-svg(svg-icon="icon-duplicate")
     button.btn-icon.bulk-toolbar-button(
         type="button"
         variant="secondary"
@@ -48,6 +58,10 @@
             button.btn-small(type="button" ng-if="bulk.failed.length" ng-disabled="bulk.busy" ng-click="bulk.retry()" translate="BACKLOG.BULK.RETRY")
             button.btn-small(type="button" ng-disabled="bulk.busy" ng-click="bulk.open=false" translate="COMMON.CLOSE")
         ul.bulk-actions(ng-if="!bulk.panel && !bulk.message")
+            li(ng-if="bulk.permitted('duplicate')")
+                button(type="button" ng-disabled="bulk.busy" ng-click="bulk.start('duplicate')")
+                    tg-svg(svg-icon="icon-duplicate")
+                    span(translate="US.DUPLICATE.TITLE")
             li(ng-if="bulk.permitted('status')")
                 button(type="button" ng-disabled="bulk.busy" ng-click="bulk.show('status')")
                     tg-svg(svg-icon="icon-set-status")

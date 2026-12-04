@@ -67,6 +67,14 @@ mixin storySettings()
             obj-type="us"
             tg-check-permission="modify_us"
         )
+        button.btn-icon.story-duplicate-button(
+            type="button"
+            ng-if="!project.archived_code && (project.my_permissions.indexOf('add_us') != -1 || project.my_permissions.indexOf('add_us_to_project') != -1)"
+            ng-click="$root.$broadcast('story-duplicate:open', us)"
+            title="{{'US.DUPLICATE.TITLE' | translate}}"
+            aria-label="{{'US.DUPLICATE.TITLE' | translate}}"
+        )
+            tg-svg(svg-icon="icon-duplicate")
         tg-us-team-requirement-button(
             ng-model="us"
             tg-check-permission="modify_us"
@@ -80,7 +88,7 @@ mixin storySettings()
             ng-model="us"
         )
         tg-delete-button(
-            ng-if="!detailPopup"
+            on-delete="detailPopup && onDetailDeleted()"
             tg-check-permission="delete_us"
             on-delete-title="{{'Delete User Story' | translate}}"
             on-delete-go-to-url="onDeleteGoToUrl"

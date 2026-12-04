@@ -16,6 +16,10 @@ resourceProvider = ($repo, $http, $urls, $storage, $q) ->
     service = {}
     hashSuffix = "userstories-queryparams"
 
+    service.duplicate = (storyId, data) ->
+        return $http.post($urls.resolve('duplicate-userstory', storyId), data).then (response) ->
+            return $repo.model.make_model('userstories', response.data)
+
     service.get = (projectId, usId, extraParams) ->
         params = service.getQueryParams(projectId)
         params.project = projectId

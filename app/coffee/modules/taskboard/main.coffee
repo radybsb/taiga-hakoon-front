@@ -536,7 +536,7 @@ class TaskboardController extends mixOf(taiga.Controller, taiga.PageMixin, taiga
             images = {}
             @scope.storyCards = {}
             for story in stories
-                images[story.id] = Immutable.fromJS((story.attachments || []).filter((attachment) -> !!attachment.thumbnail_card_url))
+                images[story.id] = Immutable.fromJS((story.attachments || []).filter((attachment) -> !!(attachment.thumbnail_card_url || attachment.video_card_url)))
                 model = story.getAttrs()
                 model.watchers ||= []
                 model.assigned_users ||= []

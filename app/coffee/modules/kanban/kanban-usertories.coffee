@@ -232,7 +232,7 @@ class KanbanUserstoriesService extends taiga.Service
         us.foldStatusChanged = @.foldStatusChanged[usModel.id]
 
         us.model = model
-        us.images = _.filter model.attachments, (it) -> return !!it.thumbnail_card_url
+        us.images = _.filter model.attachments, (it) -> return !!(it.thumbnail_card_url || it.video_card_url)
 
         us.id = usModel.id
         us.swimlane = usModel.swimlane

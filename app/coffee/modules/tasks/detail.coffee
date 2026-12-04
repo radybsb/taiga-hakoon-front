@@ -77,6 +77,13 @@ class TaskDetailController extends mixOf(taiga.Controller, taiga.PageMixin)
         @attachmentsFullService.loadAttachments('task', @scope.taskId, @scope.projectId)
 
     initializeEventHandlers: ->
+        @scope.$on "task-story:moved", (event, task) =>
+            return unless task.id == @scope.task?.id
+            @scope.task = task
+            @scope.us = null
+            @scope.sprint = null
+            @q.all([@.loadUserStory(), @.loadSprint()]).then => @.initializeOnDeleteGoToUrl()
+
         @scope.$on "promote-task-to-us:success", (e, ref) =>
             @analytics.trackEvent("task", "promoteToUserstory", "promote task to userstory", 1)
             ctx = {project: @scope.project.slug, ref: ref}
@@ -405,3 +412,140 @@ TaskIsIocaineButtonDirective = ($rootscope, $tgrepo, $confirm, $loading, $modelT
 
 module.directive("tgTaskIsIocaineButton", ["$rootScope", "$tgRepo", "$tgConfirm", "$tgLoading", "$tgQueueModelTransformation",
                                            "$compile", "$tgTemplate", TaskIsIocaineButtonDirective])
+
+# Picker state is local to each task dialog, including stacked pop-ups.
+TaskStoryPickerDirective = ($repo, $rootScope, $confirm, lightboxService) ->
+    link = (scope, el) ->
+        generation = 0
+        selectOnly = null
+        permitted = ->
+            scope.task && scope.project && !scope.project.archived_code &&
+                scope.project.my_permissions.indexOf(if selectOnly then 'add_task' else 'modify_task') != -1
+        scope.$on 'task-story:open', (event, task, onSelect) ->
+            return unless task == scope.task && !scope.saving
+            selectOnly = onSelect || null
+            return unless permitted()
+            request = ++generation
+            scope.search = ''
+            scope.selectedStory = null
+            scope.stories = []
+            scope.loading = true
+            lightboxService.open(el)
+            # Query all pages without modifying saved backlog/kanban filters.
+            $repo.queryMany('userstories', {project: scope.project.id}).then (stories) ->
+                return if scope.$$destroyed || request != generation
+                scope.stories = stories.filter((story) -> story.id != scope.task.user_story)
+            .catch ->
+                $confirm.notify('error') unless scope.$$destroyed || request != generation
+            .finally ->
+                scope.loading = false unless scope.$$destroyed || request != generation
+        scope.matchesStory = (story) ->
+            query = (scope.search || '').trim().toLowerCase()
+            return !query || ("##{story.ref} #{story.subject}").toLowerCase().indexOf(query) != -1
+        scope.saveStory = ->
+            return unless permitted() && !scope.loading && !scope.saving
+            story = scope.stories.find((item) -> item.id == scope.selectedStory)
+            return unless story && story.project == scope.project.id && story.id != scope.task.user_story
+            if selectOnly
+                selectOnly(story)
+                return lightboxService.close(el)
+            scope.saving = true
+            # Isolate failed saves from the displayed task.
+            task = scope.task.realClone()
+            task.user_story = story.id
+            task.milestone = story.milestone
+            return $repo.save(task).then (saved) ->
+                return if scope.$$destroyed
+                scope.task = saved
+                $rootScope.$broadcast('task-story:moved', saved)
+                $rootScope.$broadcast('taskform:edit:success', saved)
+                $rootScope.$broadcast('related-tasks:update')
+                $rootScope.$broadcast('object:updated')
+                lightboxService.close(el)
+            .catch ->
+                $confirm.notify('error') unless scope.$$destroyed
+            .finally ->
+                scope.saving = false unless scope.$$destroyed
+        el.on 'click.task-story', '.close', (event) ->
+            event.preventDefault()
+            scope.$applyAsync -> lightboxService.close(el) unless scope.saving
+        scope.$on '$destroy', ->
+            generation++
+            lightboxService.close(el) if el.hasClass('open')
+            el.off('.task-story')
+    return {
+        scope: {task: '=ngModel', project: '='}
+        templateUrl: 'task/task-story-picker.html'
+        link: link
+    }
+module.directive('tgTaskStoryPicker', ['$tgRepo', '$rootScope', '$tgConfirm', 'lightboxService', TaskStoryPickerDirective])
+
+
+TaskDuplicateDirective = ($rs, $rootScope, $confirm, lightboxService, $repo) ->
+    link = (scope, el) ->
+        generation = 0
+        permitted = ->
+            scope.task && scope.project && !scope.project.archived_code &&
+                scope.project.my_permissions.indexOf('add_task') != -1
+        scope.fields = ['status', 'tags', 'assignees', 'watchers', 'description', 'comments', 'attachments']
+        open = (task) ->
+            return unless task == scope.task && permitted() && !scope.saving
+            scope.options = {subject: task.subject}
+            scope.options['maintain_' + field] = field not in ['status', 'comments', 'attachments'] for field in scope.fields
+            scope.selectedStory = task.user_story || null
+            scope.search = ''
+            scope.stories = []
+            scope.loadingStories = true
+            scope.storyLoadFailed = false
+            request = ++generation
+            lightboxService.open(el)
+            $repo.queryMany('userstories', {project: scope.project.id}).then (stories) ->
+                return if scope.$$destroyed || request != generation
+                parent = stories.filter((story) -> story.id == task.user_story)
+                scope.stories = parent.concat(stories.filter((story) -> story.id != task.user_story))
+            .catch ->
+                return if scope.$$destroyed || request != generation
+                scope.storyLoadFailed = true
+                $confirm.notify('error')
+            .finally ->
+                scope.loadingStories = false unless scope.$$destroyed || request != generation
+        scope.$on 'task-duplicate:open', (event, task) -> open(task)
+        scope.$evalAsync(-> open(scope.task)) if scope.openOnLoad == 'true'
+        scope.matchesStory = (story) ->
+            # Pin the source parent first, including while searching.
+            return true if story.id == scope.task.user_story
+            query = (scope.search || '').trim().toLowerCase()
+            return !query || ("##{story.ref} #{story.subject}").toLowerCase().indexOf(query) != -1
+        scope.duplicate = ->
+            return unless permitted() && !scope.saving && scope.options?.subject?.trim()
+            return if scope.loadingStories || scope.storyLoadFailed
+            destination = scope.stories.find((story) -> story.id == scope.selectedStory)
+            return if scope.selectedStory && (!destination || destination.project != scope.project.id)
+            return if scope.task.user_story && !destination
+            data = angular.copy(scope.options)
+            data.subject = data.subject.trim()
+            data.user_story_id = destination.id if destination
+            scope.saving = true
+            return $rs.tasks.duplicate(scope.task.id, data).then (task) ->
+                $rootScope.$broadcast('taskform:new:success', task)
+                $rootScope.$broadcast('related-tasks:update')
+                $rootScope.$broadcast('object:updated')
+                unless scope.$$destroyed
+                    lightboxService.close(el)
+                    $confirm.notify('success')
+            .catch ->
+                $confirm.notify('error') unless scope.$$destroyed
+            .finally -> scope.saving = false unless scope.$$destroyed
+        el.on 'click.task-duplicate', '.close', (event) ->
+            event.preventDefault()
+            scope.$applyAsync -> lightboxService.close(el) unless scope.saving
+        scope.$on '$destroy', ->
+            generation++
+            lightboxService.close(el) if el.hasClass('open') && !el.hasClass('close-started')
+            el.off('.task-duplicate')
+    return {
+        scope: {task: '=ngModel', project: '=', openOnLoad: '@?'}
+        templateUrl: 'task/task-duplicate.html'
+        link: link
+    }
+module.directive('tgTaskDuplicate', ['$tgResources', '$rootScope', '$tgConfirm', 'lightboxService', '$tgRepo', TaskDuplicateDirective])

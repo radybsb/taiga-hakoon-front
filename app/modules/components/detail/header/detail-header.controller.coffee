@@ -37,15 +37,11 @@ class DetailHeaderController
         @.item.subject = @.originalSubject
 
     editSubject: (value) ->
-        selection = @window.getSelection()
-        if selection.type != "Range"
-            if value
-                @.editMode = true
-            if !value
-                @.editMode = false
+        @.editMode = !!value
 
     onKeyDown: (event) ->
         if event.which == 13
+            event.preventDefault()
             @.saveSubject()
 
         if event.which == 27

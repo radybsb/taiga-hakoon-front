@@ -16,6 +16,10 @@ resourceProvider = ($repo, $http, $urls, $storage) ->
     hashSuffixStatusColumnModes = "tasks-statuscolumnmodels"
     hashSuffixUsRowModes = "tasks-usrowmodels"
 
+    service.duplicate = (taskId, data) ->
+        return $http.post($urls.resolve('duplicate-task', taskId), data).then (response) ->
+            return $repo.model.make_model('tasks', response.data)
+
     service.get = (projectId, taskId, extraParams) ->
         params = service.getQueryParams(projectId)
         params.project = projectId

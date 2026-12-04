@@ -139,7 +139,12 @@
     margin-right: 1.5rem;
     .edit-title-input {
         background: $white;
+        box-sizing: border-box;
         flex: 1;
+        min-height: 2.5rem;
+        min-width: 0;
+        overflow-y: auto;
+        resize: vertical;
     }
     .edit-title-button {
         background: none;

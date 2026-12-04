@@ -40,6 +40,10 @@ DetailPopupDirective = ($controller, $rs, $rootScope, $q, projectService, transf
         return if scope.$$destroyed
         el.data('scope', scope)
         scope.detailPopup = true
+        scope.onDetailDeleted = ->
+            scope.detailDeleted = true
+            lightboxService.close(el)
+            return true
         previousProject = projectService._project
         previousMembers = projectService._activeMembers
         projectService._project = scope.popupProject
@@ -92,7 +96,7 @@ DetailPopupDirective = ($controller, $rs, $rootScope, $q, projectService, transf
                 previousScope.$broadcast('related-tasks:update') if scope.popupType == 'task'
             if item
                 $rootScope.$broadcast(scope.popupType + 'form:edit:success', item)
-                $rootScope.$broadcast('detail-popup:updated', {type: scope.popupType, item: item})
+                $rootScope.$broadcast('detail-popup:updated', {type: scope.popupType, item: item, deleted: !!scope.detailDeleted})
         lightboxService.open(el)
     return {link: link, templateUrl: 'common/lightbox/detail-popup.html'}
 

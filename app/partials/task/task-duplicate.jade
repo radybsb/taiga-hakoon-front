@@ -1,0 +1,33 @@
+tg-lightbox-close
+.task-duplicate-wrapper
+    form(ng-submit="duplicate()")
+        label
+            span(translate="TASK.DUPLICATE.NAME")
+            textarea.e2e-duplicate-task-name(ng-model="options.subject" rows="2" maxlength="500" required ng-disabled="saving")
+        h2.title(translate="TASK.DUPLICATE.KEEP")
+        .task-duplicate-options
+            label(ng-repeat="field in fields")
+                input(type="checkbox" ng-model="options['maintain_' + field]" ng-disabled="saving")
+                span {{'TASK.DUPLICATE.' + (field | uppercase) | translate}}
+        fieldset.task-duplicate-destination
+            label(translate="TASK.DUPLICATE.PARENT_STORY" for="duplicate-parent-search-{{$id}}")
+            input.e2e-duplicate-parent-search(
+                id="duplicate-parent-search-{{$id}}"
+                type="search"
+                ng-model="search"
+                placeholder="{{'TASK.SEARCH_STORIES' | translate}}"
+                ng-disabled="loadingStories || saving"
+            )
+            p(ng-if="loadingStories" translate="COMMON.LOADING" role="status")
+            .existing-epic-form
+                .epic-selection-list
+                    label.epic-selection-row(ng-repeat="story in filteredStories = (stories | filter:matchesStory) track by story.id")
+                        input(type="radio" name="duplicate-parent-{{$parent.$id}}" ng-model="$parent.selectedStory" ng-value="story.id" ng-disabled="saving")
+                        span.epic-selection-name {{'#' + story.ref}} {{story.subject}}
+            p(ng-if="!loadingStories && !storyLoadFailed && !filteredStories.length" translate="TASK.NO_STORIES" role="status")
+        button.btn-big.e2e-duplicate-task-save(
+            type="submit"
+            ng-disabled="saving || loadingStories || storyLoadFailed || !options.subject.trim() || (task.user_story && !selectedStory)"
+            tg-loading="saving"
+            translate="TASK.DUPLICATE.CREATE"
+        )

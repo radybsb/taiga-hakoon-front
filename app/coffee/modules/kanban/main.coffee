@@ -1005,7 +1005,7 @@ module.directive("tgCardData", [
     CardDataDirective])
 
 
-CardActionsDirective = ($template, $translate, projectService) ->
+CardActionsDirective = ($template, $translate, projectService, $rs, lightboxFactory, $confirm) ->
     template = $template.get("components/card/card-templates/card-actions.html", true)
     svgTemplate  = _.template(CardSvgTemplate)
 
@@ -1032,6 +1032,38 @@ CardActionsDirective = ($template, $translate, projectService) ->
         link: ($scope, $el) ->
             initializeZoom = false
             openPopup = false
+            openingDuplicate = false
+
+            duplicateTask = ->
+                return if openingDuplicate || $scope.$$destroyed
+                return unless $scope.vm.taskboardTask && $scope.vm.type == 'task' && projectService.canEdit('add_task')
+                openingDuplicate = true
+                # Cards hold summaries; fetch the full task before reusing the
+                # same duplication directive as the detail page and pop-up.
+                $rs.tasks.get($scope.vm.project.id, $scope.vm.item.get('id')).then (task) ->
+                    return if $scope.$$destroyed
+                    lightboxFactory.create('tg-task-duplicate', {
+                        'class': 'lightbox lightbox-task-duplicate lightbox-relate-to-epic',
+                        'ng-model': 'task', project: 'project', 'open-on-load': 'true'
+                    }, {task: task, project: $scope.vm.project})
+                .catch -> $confirm.notify('error') unless $scope.$$destroyed
+                .finally -> openingDuplicate = false
+
+            canDuplicateStory = ->
+                $scope.vm.kanbanStory && $scope.vm.type == 'us' &&
+                    (projectService.canEdit('add_us') || projectService.canEdit('add_us_to_project'))
+            duplicateStory = ->
+                return if openingDuplicate || $scope.$$destroyed || !canDuplicateStory()
+                openingDuplicate = true
+                $rs.userstories.get($scope.vm.project.id, $scope.vm.item.get('id')).then (story) ->
+                    return if $scope.$$destroyed
+                    lightboxFactory.create('tg-story-duplicate', {
+                        'class': 'lightbox lightbox-task-duplicate lightbox-relate-to-epic',
+                        'ng-model': 'story', project: 'project', 'open-on-load': 'true',
+                        'backlog-label': "{{'US.DUPLICATE.BACKLOG' | translate}}"
+                    }, {story: story, project: $scope.vm.project})
+                .catch -> $confirm.notify('error') unless $scope.$$destroyed
+                .finally -> openingDuplicate = false
 
             removePopupOpenState = () ->
                 openPopup = false
@@ -1067,6 +1099,20 @@ CardActionsDirective = ($template, $translate, projectService) ->
                                     $scope.vm.onClickAssignedTo({id: $scope.vm.item.get('id')})
                             },
                         )
+
+                    if $scope.vm.taskboardTask && $scope.vm.type == 'task' && projectService.canEdit('add_task')
+                        actions.push({
+                            text: $translate.instant('TASK.DUPLICATE.TITLE'),
+                            icon: 'icon-duplicate',
+                            event: duplicateTask
+                        })
+
+                    if canDuplicateStory()
+                        actions.push({
+                            text: $translate.instant('US.DUPLICATE.KANBAN_TITLE'),
+                            icon: 'icon-duplicate',
+                            event: duplicateStory
+                        })
 
                     if projectService.canEdit($scope.vm.getDeletePermisionKey())
                         actions.push(
@@ -1112,6 +1158,9 @@ module.directive("tgCardActions", [
     "$tgTemplate",
     "$translate",
     "tgProjectService",
+    "$tgResources",
+    "tgLightboxFactory",
+    "$tgConfirm",
     CardActionsDirective])
 
 #############################################################################

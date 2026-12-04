@@ -107,6 +107,11 @@ class LightboxService extends taiga.Service
         return @q (resolve) =>
             if _.isString($el)
                 $el = $($el)
+            # Long-running batch dialogs opt in to blocking Escape/backdrop
+            # dismissal until their requests and progress reporting finish.
+            if $el.data('lightbox-busy')
+                resolve(false)
+                return
             docEl = angular.element(document)
             keydown = $el.data('lightbox-keydown')
             docEl.off('keydown.lightbox', keydown) if keydown
@@ -972,10 +977,10 @@ tgResources, $tgResources, $epicsService, tgAnalytics, $q) ->
     link = ($scope, $el, $attrs) ->
         us = null
 
-        $scope.projects = null
         $scope.projectEpics = Immutable.List()
         $scope.loading = false
-        $scope.selectedProject = $scope.project.id
+        $scope.relatedWithSelector = 'existing-epic'
+        createdEpic = null
         $scope.selectedEpicIds = {}
         linkedIds = []
         filterVersion = 0
@@ -983,17 +988,13 @@ tgResources, $tgResources, $epicsService, tgAnalytics, $q) ->
         newEpicForm = $el.find(".new-epic-form").checksley()
         existingEpicForm = $el.find(".existing-epic-form").checksley()
 
-        loadProjects = ->
-            if $scope.projects == null
-                $scope.projects = $tgCurrentUserService.projects.get("unblocked")
-
-        filterEpics = (selectedProjectId, filterText) ->
+        filterEpics = (filterText) ->
             version = ++filterVersion
             tgResources.epics.listInAllProjects(
                 {
                     is_epics_activated: true,
                     project__blocked_code: 'null',
-                    project: selectedProjectId,
+                    project: $scope.project.id,
                     q: filterText
                 }, true).then (data) ->
                     return if version != filterVersion || $scope.$$destroyed
@@ -1002,11 +1003,6 @@ tgResources, $tgResources, $epicsService, tgAnalytics, $q) ->
                         excludeIds = us.epics.map((epic) -> epic.id)
                     filteredData = data.filter((epic) -> excludeIds.indexOf(epic.get('id')) == -1 && linkedIds.indexOf(epic.get('id')) == -1)
                     $scope.projectEpics = filteredData
-
-        selectProject = (selectedProjectId) ->
-            $scope.selectedEpicIds = {}
-            $scope.searchEpic = ""
-            filterEpics(selectedProjectId, $scope.searchEpic)
 
         $el.on "click", ".close", (event) ->
             event.preventDefault()
@@ -1018,19 +1014,18 @@ tgResources, $tgResources, $epicsService, tgAnalytics, $q) ->
             $scope.selectedEpicIds = {}
             linkedIds = []
             $scope.searchEpic = ""
-            loadProjects()
-            filterEpics($scope.selectedProject, $scope.searchEpic).then () ->
+            $scope.relatedWithSelector = 'existing-epic'
+            $scope.epicSubject = ''
+            createdEpic = null
+            filterEpics($scope.searchEpic).then () ->
                 lightboxService.open($el).then ->
-                    $el.find('input').focus
+                    $el.find('.epic-filter').focus()
 
         $scope.$on "$destroy", ->
             $el.off()
 
-        $scope.selectProject = (selectedProjectId) ->
-            selectProject(selectedProjectId)
-
         $scope.onUpdateSearchEpic = debounceLeading 300, () ->
-            filterEpics($scope.selectedProject, $scope.searchEpic)
+            filterEpics($scope.searchEpic)
 
         $scope.hasSelectedEpics = ->
             Object.keys($scope.selectedEpicIds).some((id) -> $scope.selectedEpicIds[id])
@@ -1061,37 +1056,34 @@ tgResources, $tgResources, $epicsService, tgAnalytics, $q) ->
                 existingEpicForm.setErrors(data)
             .finally -> $scope.loading = false
 
-        $scope.createEpic = (selectedProjectId, epicSubject) ->
+        $scope.createEpic = (epicSubject) ->
             return if $scope.loading
-            return if not newEpicForm.validate()
-
+            subject = (epicSubject || '').trim()
+            return unless subject && newEpicForm.validate()
             $scope.loading = true
-
-            onError = (data)->
-                $scope.loading = false
-                $confirm.notify("error")
-                newEpicForm.setErrors(data)
-
-            onSuccess = () ->
-                tgAnalytics.trackEvent(
-                    "user story related epic", "create", "create related epic on user story", 1)
-                $scope.loading = false
-                $rootScope.$broadcast("related-epics:changed", us)
-                lightboxService.close($el)
-
-            onCreateEpic = (epic) ->
+            # Retain an epic if linking fails, so retry does not create duplicates.
+            creation = if createdEpic && createdEpic.get('subject') == subject
+                $q.when(createdEpic)
+            else
+                $epicsService.createEpic({subject: subject}, null, $scope.project.id)
+            return creation.then (epic) ->
+                createdEpic = epic
                 epicId = epic.get('id')
                 if us.onLink
-                    us.onLink(epicId).then(onSuccess, onError)
-                else
-                    usId = us.id
-                    tgResources.epics.addRelatedUserstory(epicId, usId).then(onSuccess, onError)
-
-            $epicsService.createEpic(
-                {subject: epicSubject}, null, selectedProjectId).then(onCreateEpic, onError)
+                    return us.onLink(epicId)
+                return tgResources.epics.addRelatedUserstory(epicId, us.id)
+            .then ->
+                tgAnalytics.trackEvent("user story related epic", "create", "create related epic on user story", 1)
+                $rootScope.$broadcast("related-epics:changed", us)
+                lightboxService.close($el)
+            .catch (data) ->
+                $confirm.notify("error")
+                newEpicForm.setErrors(data)
+            .finally -> $scope.loading = false
 
     return {
         templateUrl: "common/lightbox/lightbox-relate-to-epic.html"
+        scope: true
         link:link
     }
 

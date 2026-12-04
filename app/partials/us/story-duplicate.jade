@@ -1,0 +1,30 @@
+tg-lightbox-close(ng-if="!saving")
+.task-duplicate-wrapper
+    form(ng-submit="duplicate()" ng-show="!progress")
+        label(ng-if="!multiple")
+            span(translate="US.DUPLICATE.NAME")
+            textarea.e2e-duplicate-story-name(ng-model="options.subject" rows="2" maxlength="500" required ng-disabled="saving")
+        p(ng-if="multiple" translate="US.DUPLICATE.BULK_NAMES")
+        h2.title(translate="US.DUPLICATE.KEEP")
+        .task-duplicate-options
+            label(ng-repeat="field in fields")
+                input(type="checkbox" ng-model="options['maintain_' + field]" ng-disabled="saving")
+                span {{'US.DUPLICATE.' + (field | uppercase) | translate}}
+        fieldset.story-duplicate-location
+            label(translate="US.DUPLICATE.LOCATION" for="story-duplicate-location-{{$id}}")
+            input.e2e-story-location-search(id="story-duplicate-location-{{$id}}" type="search" ng-model="search" placeholder="{{'US.DUPLICATE.SEARCH_LOCATIONS' | translate}}" ng-disabled="saving || loadingLocations")
+            p(ng-if="loadingLocations" translate="COMMON.LOADING" role="status")
+            .existing-epic-form
+                .epic-selection-list
+                    label.epic-selection-row(ng-repeat="location in locations | filter:matchesLocation track by location.id")
+                        input(type="radio" name="story-location-{{$parent.$id}}" ng-model="$parent.selectedLocation" ng-value="location.id" ng-disabled="saving")
+                        span.epic-selection-name {{location.name}}
+        button.btn-big.e2e-duplicate-story-save(type="submit" ng-disabled="saving || loadingLocations || locationLoadFailed || (!multiple && !options.subject.trim())" tg-loading="saving" translate="US.DUPLICATE.CREATE")
+    section.story-duplicate-progress(ng-if="progress" aria-live="polite" aria-busy="{{saving}}")
+        h2.title(translate="US.DUPLICATE.PROGRESS_TITLE")
+        progress(max="{{progress.total}}" value="{{progress.done}}" aria-label="{{'US.DUPLICATE.PROGRESS_TITLE' | translate}}")
+        p {{'US.DUPLICATE.PROGRESS' | translate:{done: progress.done, total: progress.total} }}
+        p {{progress.active}}
+        p(ng-if="progress.finished") {{'US.DUPLICATE.RESULT' | translate:{success: progress.succeeded.length, failed: progress.failed.length} }}
+        button.btn-small(type="button" ng-if="progress.finished && progress.failed.length" ng-click="retryFailed()" translate="US.DUPLICATE.RETRY")
+        button.btn-big(type="button" ng-if="progress.finished" ng-click="close()" translate="COMMON.CLOSE")

@@ -143,7 +143,7 @@ class TaskboardTasksService extends taiga.Service
 
                 task.foldStatusChanged = @.foldStatusChanged[taskModel.id]
                 task.model = model
-                task.images = _.filter model.attachments, (it) -> return !!it.thumbnail_card_url
+                task.images = _.filter model.attachments, (it) -> return !!(it.thumbnail_card_url || it.video_card_url)
                 task.id = taskModel.id
                 task.assigned_to = @.usersById[taskModel.assigned_to]
                 task.assigned_users = _.compact(_.map(_.uniq(_.compact(_.union(taskModel.assigned_users || [], [taskModel.assigned_to]))), (id) => @.usersById[id]))

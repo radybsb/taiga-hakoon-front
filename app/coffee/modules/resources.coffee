@@ -126,6 +126,8 @@ urls = {
     "task-watch": "/tasks/%s/watch"
     "task-unwatch": "/tasks/%s/unwatch"
     "task-filters": "/tasks/filters_data"
+    "duplicate-userstory": "/userstories/%s/duplicate"
+    "duplicate-task": "/tasks/%s/duplicate"
     "promote-task-to-us": "/tasks/%s/promote_to_user_story"
 
     # Issues

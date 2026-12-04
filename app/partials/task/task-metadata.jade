@@ -28,9 +28,25 @@ mixin taskSettings()
             tg-check-permission="add_us",
             ng-model="task"
         )
+        button.btn-icon.task-story-button(
+            type="button"
+            tg-check-permission="modify_task"
+            ng-click="$root.$broadcast('task-story:open', task)"
+            title="{{'TASK.MOVE_TO_STORY' | translate}}"
+            aria-label="{{'TASK.MOVE_TO_STORY' | translate}}"
+        )
+            tg-svg(svg-icon="icon-attach")
+        button.btn-icon.task-duplicate-button(
+            type="button"
+            tg-check-permission="add_task"
+            ng-click="$root.$broadcast('task-duplicate:open', task)"
+            title="{{'TASK.DUPLICATE.TITLE' | translate}}"
+            aria-label="{{'TASK.DUPLICATE.TITLE' | translate}}"
+        )
+            tg-svg(svg-icon="icon-duplicate")
         tg-block-button(tg-check-permission="modify_task", ng-model="task")
         tg-delete-button(
-            ng-if="!taskPopup && !detailPopup"
+            on-delete="detailPopup && onDetailDeleted()"
             tg-check-permission="delete_task"
             on-delete-title="{{'TASK.TITLE_DELETE_ACTION' | translate}}"
             on-delete-go-to-url="onDeleteGoToUrl"
